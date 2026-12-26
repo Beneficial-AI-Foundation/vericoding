@@ -1,0 +1,35 @@
+// <vc-preamble>
+import std.verify
+// </vc-preamble>
+
+// <vc-helpers>
+// </vc-helpers>
+
+// <vc-spec>
+@verify.checkfree
+pub pure fn clip(a List[Int], min_val Int, max_val Int) List[Int]
+    requires min_val < max_val && a.len() <= 1000
+    ensures result.len() == a.len()
+    ensures forall i in 0..a.len() { if a[i] < min_val { result[i] == min_val } else if a[i] > max_val { result[i] == max_val } else { result[i] == a[i] } }
+// </vc-spec>
+// <vc-code>
+{
+    var res List[Int] = []
+    var i = 0
+    while i < a.len()
+        invariant 0 <= i && i <= a.len()
+        invariant res.len() == i
+        invariant forall j in 0..i { if a[j] < min_val { res[j] == min_val } else if a[j] > max_val { res[j] == max_val } else { res[j] == a[j] } }
+    {
+        if a[i] < min_val {
+            res.push(min_val)
+        } else if a[i] > max_val {
+            res.push(max_val)
+        } else {
+            res.push(a[i])
+        }
+        i += 1
+    }
+    res
+}
+// </vc-code>

@@ -1,0 +1,20 @@
+// <vc-preamble>
+import std.verify
+// </vc-preamble>
+
+// <vc-helpers>
+// </vc-helpers>
+
+// <vc-spec>
+@verify.checkfree
+pub pure fn argmax(a List[Int]) Int
+    requires a.len() > 0 && a.len() <= 1000
+    ensures 0 <= result && result < a.len()
+    ensures forall i in 0..result { a[result] > a[i] }
+    ensures forall i in (result + 1)..a.len() { a[result] >= a[i] }
+// </vc-spec>
+// <vc-code>
+{
+    panic("unimplemented")
+}
+// </vc-code>

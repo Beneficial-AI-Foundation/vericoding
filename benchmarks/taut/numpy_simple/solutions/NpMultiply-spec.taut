@@ -1,0 +1,37 @@
+// <vc-preamble>
+import std.verify
+// </vc-preamble>
+
+// <vc-helpers>
+// </vc-helpers>
+
+// <vc-spec>
+@verify.checkfree
+pub pure fn multiply_vec(a List[Int], b List[Int]) List[Int]
+    requires a.len() == b.len() && a.len() <= 1000
+    requires forall i in 0..a.len() { a[i] >= -10000 && a[i] <= 10000 }
+    requires forall i in 0..b.len() { b[i] >= -10000 && b[i] <= 10000 }
+    ensures result.len() == a.len()
+    ensures forall i in 0..a.len() { result[i] == a[i] * b[i] }
+// </vc-spec>
+// <vc-code>
+{
+    var res List[Int] = []
+    var i = 0
+    while i < a.len()
+        invariant 0 <= i && i <= a.len()
+        invariant res.len() == i
+        invariant forall j in 0..a.len() { a[j] >= -10000 && a[j] <= 10000 }
+        invariant forall j in 0..b.len() { b[j] >= -10000 && b[j] <= 10000 }
+        invariant forall j in 0..i { res[j] == a[j] * b[j] }
+    {
+        let x = a[i]
+        let y = b[i]
+        assert x >= -10000 && x <= 10000
+        assert y >= -10000 && y <= 10000
+        res.push(x * y)
+        i += 1
+    }
+    res
+}
+// </vc-code>

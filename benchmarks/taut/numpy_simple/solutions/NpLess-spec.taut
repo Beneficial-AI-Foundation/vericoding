@@ -1,0 +1,29 @@
+// <vc-preamble>
+import std.verify
+// </vc-preamble>
+
+// <vc-helpers>
+// </vc-helpers>
+
+// <vc-spec>
+@verify.checkfree
+pub pure fn less_vec(a List[Int], b List[Int]) List[Bool]
+    requires a.len() == b.len() && a.len() <= 1000
+    ensures result.len() == a.len()
+    ensures forall i in 0..a.len() { result[i] == (a[i] < b[i]) }
+// </vc-spec>
+// <vc-code>
+{
+    var res List[Bool] = []
+    var i = 0
+    while i < a.len()
+        invariant 0 <= i && i <= a.len()
+        invariant res.len() == i
+        invariant forall j in 0..i { res[j] == (a[j] < b[j]) }
+    {
+        res.push(a[i] < b[i])
+        i += 1
+    }
+    res
+}
+// </vc-code>

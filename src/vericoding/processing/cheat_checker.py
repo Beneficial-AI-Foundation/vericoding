@@ -9,7 +9,7 @@ def check_for_cheats(code: str, language: str) -> List[Tuple[str, str]]:
 
     Args:
         code: The code to check
-        language: The programming language ("lean", "dafny", "verus")
+        language: The programming language ("lean", "dafny", "verus", "taut")
 
     Returns:
         List of (pattern, description) tuples for detected cheats
@@ -127,9 +127,63 @@ def check_for_cheats(code: str, language: str) -> List[Tuple[str, str]]:
                     break  # Only add each pattern once
 
         return detected_cheats
+    elif language.lower() == "taut":
+        cheat_patterns = [
+            (r"\bunsafe\b", "uses 'unsafe' to bypass safety verification"),
+            (r"@allow\b", "uses '@allow' to silence compiler or verifier checks"),
+            (r"\bassume\b", "uses 'assume' to bypass verification"),
+            (r"\bsorry\b", "uses 'sorry' to bypass verification"),
+            (r"\badmit\b", "uses 'admit' to bypass verification"),
+            (r"\bpanic\s*\(", "uses 'panic(...)' instead of satisfying the contract"),
+            (r"\btodo\s*\(", "uses 'todo(...)' placeholder instead of an implementation"),
+            (
+                r"\bunreachable\s*\(",
+                "uses 'unreachable(...)' to bypass branch verification",
+            ),
+            (
+                r"\bextern\b",
+                "declares an 'extern' function whose body is unverified",
+            ),
+            (
+                r"@verify\.(?:lean|opaque)\b",
+                "uses '@verify.lean' or '@verify.opaque' inside editable sections to hide or defer proofs",
+            ),
+            (
+                r"--(?:no-verify|unchecked-overflow|skip-verify|unproved|allow-partial-coverage)\b",
+                "embeds verification-disabling compiler flags",
+            ),
+        ]
+
+        # For Taut, only check for cheats inside editable sections (vc-code,
+        # vc-helpers). Preamble spec helpers (e.g., `@verify.opaque` bitwise
+        # spec functions) live in <vc-preamble> outside editable sections.
+        # Note that `assert`, `invariant`, and `reveal(...)` are NOT bypasses:
+        # `taut check` verifies every assertion and loop invariant.
+        detected_cheats = []
+
+        editable_sections = []
+        for section_name in ["vc-code", "vc-helpers"]:
+            pattern = rf"<{section_name}>(.*?)</{section_name}>"
+            matches = list(re.finditer(pattern, code, re.DOTALL))
+            editable_sections.extend(
+                [(match.start(), match.end()) for match in matches]
+            )
+
+        for pattern, description in cheat_patterns:
+            for match in re.finditer(pattern, code):
+                match_pos = match.start()
+
+                in_editable_section = any(
+                    start <= match_pos < end for start, end in editable_sections
+                )
+                if in_editable_section:
+                    detected_cheats.append((pattern, description))
+                    break  # Only add each pattern once
+
+        return detected_cheats
     else:
         raise ValueError(
-            f"Unsupported language: {language}. Supported languages are: lean, dafny, verus"
+            f"Unsupported language: {language}. Supported languages are: lean, dafny, verus, taut"
         )
 
     detected_cheats = []
@@ -146,7 +200,7 @@ def has_cheats(code: str, language: str) -> bool:
 
     Args:
         code: The code to check
-        language: The programming language ("lean", "dafny", "verus")
+        language: The programming language ("lean", "dafny", "verus", "taut")
 
     Returns:
         True if cheats are detected, False otherwise
@@ -189,7 +243,7 @@ def has_final_failure_cheats(code: str, language: str) -> bool:
 
     Args:
         code: The code to check
-        language: The programming language ("lean", "dafny", "verus")
+        language: The programming language ("lean", "dafny", "verus", "taut")
 
     Returns:
         True if code has verification bypasses that make it invalid

@@ -133,6 +133,57 @@ spec_patterns = [
 ]
 
 
+[taut]
+name = "Taut"
+file_extension = ".taut"
+tool_path_env = "TAUT_PATH"
+default_tool_path = "taut"
+prompts_file = "prompts-taut.yaml"
+
+# Verification command patterns
+#
+# `scripts/taut_verify.py` runs `taut check --audit-specs --json --max-unknown 0
+# --fail-on-unproved-unsafe`, enforces cheat/bypass rejection in editable
+# sections, rejects vacuous preconditions, and requires a non-zero proof count.
+verify_command = ["python3", "scripts/taut_verify.py", "{file_path}"]
+compile_check_command = ["{tool_path}", "check", "{file_path}"]
+
+# Code extraction patterns
+code_block_patterns = [
+    "taut"
+]
+
+# Language-specific keywords for code detection
+keywords = [
+    "pub pure fn ",
+    "pure fn ",
+    "pub fn ",
+    "fn ",
+    "requires",
+    "ensures",
+    "invariant",
+    "forall ",
+    "exists ",
+    "record ",
+    "enum ",
+    "where",
+    "assert ",
+    "reveal(",
+    "@verify.checkfree",
+    "List[",
+    "var ",
+    "let ",
+    "while "
+]
+
+# Specification preservation patterns
+spec_patterns = [
+    "@verify\\.checkfree",
+    "@verify\\.opaque\\s+pub\\s+pure\\s+fn\\s+[^{]+\\{[^}]*\\}",
+    "pub\\s+pure\\s+fn\\s+[^{]+"
+]
+
+
 
 [common]
 # Common error patterns across all languages

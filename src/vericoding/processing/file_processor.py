@@ -98,13 +98,13 @@ def count_placeholders(original_code: str, language: str) -> int:
 
         # Also count vc-helpers sections themselves (they can be replaced with helper content)
         placeholder_count = sorry_count + original_code.count("<vc-helpers>")
-    elif language in ("dafny", "verus"):
+    elif language in ("dafny", "verus", "taut"):
         placeholder_count = original_code.count("<vc-code>") + original_code.count(
             "<vc-helpers>"
         )
     else:
         raise ValueError(
-            f"Unsupported language: {language}. Supported languages are: lean, dafny, verus"
+            f"Unsupported language: {language}. Supported languages are: lean, dafny, verus, taut"
         )
 
     return placeholder_count
