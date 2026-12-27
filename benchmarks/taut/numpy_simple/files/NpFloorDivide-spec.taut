@@ -1,0 +1,28 @@
+// <vc-preamble>
+import std.verify
+
+pub pure fn floor_div(x Int, y Int) Int
+    requires x >= -10000 && x <= 10000
+    requires y > 0 && y <= 10000
+{
+    if x % y < 0 { x / y - 1 } else { x / y }
+}
+// </vc-preamble>
+
+// <vc-helpers>
+// </vc-helpers>
+
+// <vc-spec>
+@verify.checkfree
+pub pure fn floor_divide(a List[Int], b List[Int]) List[Int]
+    requires a.len() == b.len() && a.len() <= 1000
+    requires forall i in 0..a.len() { a[i] >= -10000 && a[i] <= 10000 }
+    requires forall i in 0..b.len() { b[i] > 0 && b[i] <= 10000 }
+    ensures result.len() == a.len()
+    ensures forall i in 0..result.len() { result[i] == floor_div(a[i], b[i]) }
+// </vc-spec>
+// <vc-code>
+{
+    panic("unimplemented")
+}
+// </vc-code>

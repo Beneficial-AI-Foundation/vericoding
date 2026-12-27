@@ -1,0 +1,38 @@
+// <vc-preamble>
+import std.verify
+
+@verify.opaque
+pub pure fn bv32_and(x UInt32, y UInt32) UInt32 {
+    x & y
+}
+// </vc-preamble>
+
+// <vc-helpers>
+// </vc-helpers>
+
+// <vc-spec>
+@verify.checkfree
+pub pure fn bitwise_and(a List[UInt32], b List[UInt32]) List[UInt32]
+    requires a.len() == b.len() && a.len() <= 1000
+    ensures result.len() == a.len()
+    ensures forall i in 0..result.len() { result[i] == bv32_and(a[i], b[i]) }
+// </vc-spec>
+// <vc-code>
+{
+    var res List[UInt32] = []
+    var i = 0
+    while i < a.len()
+        invariant 0 <= i && i <= a.len()
+        invariant res.len() == i
+        invariant forall j in 0..i { res[j] == bv32_and(a[j], b[j]) }
+    {
+        let v = a[i] & b[i]
+        assert v == bv32_and(a[i], b[i]) by {
+            reveal(bv32_and)
+        }
+        res.push(v)
+        i += 1
+    }
+    res
+}
+// </vc-code>

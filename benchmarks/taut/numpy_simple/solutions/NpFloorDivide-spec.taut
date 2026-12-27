@@ -1,0 +1,48 @@
+// <vc-preamble>
+import std.verify
+
+pub pure fn floor_div(x Int, y Int) Int
+    requires x >= -10000 && x <= 10000
+    requires y > 0 && y <= 10000
+{
+    if x % y < 0 { x / y - 1 } else { x / y }
+}
+// </vc-preamble>
+
+// <vc-helpers>
+// </vc-helpers>
+
+// <vc-spec>
+@verify.checkfree
+pub pure fn floor_divide(a List[Int], b List[Int]) List[Int]
+    requires a.len() == b.len() && a.len() <= 1000
+    requires forall i in 0..a.len() { a[i] >= -10000 && a[i] <= 10000 }
+    requires forall i in 0..b.len() { b[i] > 0 && b[i] <= 10000 }
+    ensures result.len() == a.len()
+    ensures forall i in 0..result.len() { result[i] == floor_div(a[i], b[i]) }
+// </vc-spec>
+// <vc-code>
+{
+    var res List[Int] = []
+    var i = 0
+    while i < a.len()
+        invariant 0 <= i && i <= a.len()
+        invariant res.len() == i
+        invariant forall j in 0..a.len() { a[j] >= -10000 && a[j] <= 10000 }
+        invariant forall j in 0..b.len() { b[j] > 0 && b[j] <= 10000 }
+        invariant forall j in 0..i { res[j] == floor_div(a[j], b[j]) }
+    {
+        let x = a[i]
+        let y = b[i]
+        assert x >= -10000 && x <= 10000
+        assert y > 0 && y <= 10000
+        let q = x / y
+        let r = x % y
+        assert q >= -10000 && q <= 10000
+        let v = if r < 0 { q - 1 } else { q }
+        res.push(v)
+        i += 1
+    }
+    res
+}
+// </vc-code>

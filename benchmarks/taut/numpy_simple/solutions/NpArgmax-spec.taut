@@ -1,0 +1,33 @@
+// <vc-preamble>
+import std.verify
+// </vc-preamble>
+
+// <vc-helpers>
+// </vc-helpers>
+
+// <vc-spec>
+@verify.checkfree
+pub pure fn argmax(a List[Int]) Int
+    requires a.len() > 0 && a.len() <= 1000
+    ensures 0 <= result && result < a.len()
+    ensures forall i in 0..result { a[result] > a[i] }
+    ensures forall i in (result + 1)..a.len() { a[result] >= a[i] }
+// </vc-spec>
+// <vc-code>
+{
+    var best_idx = 0
+    var i = 1
+    while i < a.len()
+        invariant 1 <= i && i <= a.len()
+        invariant 0 <= best_idx && best_idx < i
+        invariant forall j in 0..best_idx { a[best_idx] > a[j] }
+        invariant forall j in (best_idx + 1)..i { a[best_idx] >= a[j] }
+    {
+        if a[i] > a[best_idx] {
+            best_idx = i
+        }
+        i += 1
+    }
+    best_idx
+}
+// </vc-code>

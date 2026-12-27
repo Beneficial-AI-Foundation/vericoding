@@ -1,0 +1,19 @@
+// <vc-preamble>
+import std.verify
+// </vc-preamble>
+
+// <vc-helpers>
+// </vc-helpers>
+
+// <vc-spec>
+@verify.checkfree
+pub pure fn where_vec(condition List[Bool], x List[Int], y List[Int]) List[Int]
+    requires condition.len() == x.len() && x.len() == y.len() && condition.len() <= 1000
+    ensures result.len() == condition.len()
+    ensures forall i in 0..result.len() { result[i] == if condition[i] { x[i] } else { y[i] } }
+// </vc-spec>
+// <vc-code>
+{
+    panic("unimplemented")
+}
+// </vc-code>

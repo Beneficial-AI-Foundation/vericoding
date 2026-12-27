@@ -1,0 +1,19 @@
+// <vc-preamble>
+import std.verify
+// </vc-preamble>
+
+// <vc-helpers>
+// </vc-helpers>
+
+// <vc-spec>
+@verify.checkfree
+pub pure fn copy_vec(a List[Int]) List[Int]
+    requires a.len() <= 1000
+    ensures result.len() == a.len()
+    ensures forall i in 0..a.len() { result[i] == a[i] }
+// </vc-spec>
+// <vc-code>
+{
+    panic("unimplemented")
+}
+// </vc-code>

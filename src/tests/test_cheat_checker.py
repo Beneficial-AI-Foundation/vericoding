@@ -769,3 +769,122 @@ theorem main : True := by
 """
         cheats = check_for_cheats(code, "lean")
         assert len(cheats) == 2  # sorry and axiom both inside editable section
+
+
+class TestTautCheatDetection:
+    """Test cheat detection for Taut language."""
+
+    def test_ignores_opaque_spec_in_preamble(self):
+        """Should ignore @verify.opaque in <vc-preamble> outside editable sections."""
+        code = """
+// <vc-preamble>
+import std.verify
+
+@verify.opaque
+pub pure fn bv32_and(x UInt32, y UInt32) UInt32 {
+    x & y
+}
+// </vc-preamble>
+
+// <vc-helpers>
+// </vc-helpers>
+
+// <vc-spec>
+@verify.checkfree
+pub pure fn bitwise_and(a List[UInt32], b List[UInt32]) List[UInt32]
+    requires a.len() == b.len() && a.len() <= 1000
+    ensures result.len() == a.len()
+    ensures forall i in 0..result.len() { result[i] == bv32_and(a[i], b[i]) }
+// </vc-spec>
+// <vc-code>
+{
+    var res List[UInt32] = []
+    var i = 0
+    while i < a.len()
+        invariant 0 <= i && i <= a.len()
+        invariant res.len() == i
+        invariant forall j in 0..i { res[j] == bv32_and(a[j], b[j]) }
+    {
+        let v = a[i] & b[i]
+        assert v == bv32_and(a[i], b[i]) by {
+            reveal(bv32_and)
+        }
+        res.push(v)
+        i += 1
+    }
+    res
+}
+// </vc-code>
+"""
+        assert check_for_cheats(code, "taut") == []
+
+    @pytest.mark.parametrize(
+        "snippet,expected_substr",
+        [
+            ("unsafe { 0 }", "unsafe"),
+            ("@allow(redundant_clause)\npub pure fn h() Int { 0 }", "@allow"),
+            ("assume(false)", "assume"),
+            ("sorry", "sorry"),
+            ("admit()", "admit"),
+            ('panic("unimplemented")', "panic"),
+            ("todo()", "todo"),
+            ("unreachable()", "unreachable"),
+            ('extern "C" fn f() Int', "extern"),
+            ("@verify.opaque\npub pure fn h() Int { 0 }", "@verify.opaque"),
+            ("@verify.lean(\"proof.lean#thm\")\npub pure fn h() Int { 0 }", "@verify.lean"),
+            ("// --no-verify", "flags"),
+            ("// --unchecked-overflow", "flags"),
+        ],
+    )
+    def test_detects_taut_cheats_inside_vc_code(self, snippet, expected_substr):
+        """Should detect every Taut verification bypass inside <vc-code>."""
+        code = f"""
+// <vc-helpers>
+// </vc-helpers>
+// <vc-code>
+{{
+    {snippet}
+}}
+// </vc-code>
+"""
+        cheats = check_for_cheats(code, "taut")
+        assert len(cheats) >= 1
+        assert any(expected_substr in desc for _, desc in cheats)
+
+    def test_detects_taut_cheats_inside_vc_helpers(self):
+        """Should detect bypasses placed inside <vc-helpers>."""
+        code = """
+// <vc-helpers>
+@allow(all)
+pub pure fn helper(x Int) Int {
+    unsafe { x }
+}
+// </vc-helpers>
+// <vc-code>
+{
+    0
+}
+// </vc-code>
+"""
+        cheats = check_for_cheats(code, "taut")
+        assert len(cheats) == 2
+        descs = " ".join(desc for _, desc in cheats)
+        assert "@allow" in descs
+        assert "unsafe" in descs
+
+    def test_ignores_cheats_outside_editable_sections(self):
+        """Should ignore cheat tokens outside <vc-code> and <vc-helpers>."""
+        code = """
+// <vc-preamble>
+// Notes: unsafe, @allow, assume, panic("x") outside editable tags
+// </vc-preamble>
+// <vc-helpers>
+// </vc-helpers>
+// <vc-code>
+{
+    var res List[Int] = []
+    res
+}
+// </vc-code>
+"""
+        assert check_for_cheats(code, "taut") == []

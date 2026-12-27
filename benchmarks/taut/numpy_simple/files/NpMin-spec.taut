@@ -1,0 +1,19 @@
+// <vc-preamble>
+import std.verify
+// </vc-preamble>
+
+// <vc-helpers>
+// </vc-helpers>
+
+// <vc-spec>
+@verify.checkfree
+pub pure fn min_elem(a List[Int]) Int
+    requires a.len() > 0 && a.len() <= 1000
+    ensures exists i in 0..a.len() { result == a[i] }
+    ensures forall i in 0..a.len() { result <= a[i] }
+// </vc-spec>
+// <vc-code>
+{
+    panic("unimplemented")
+}
+// </vc-code>

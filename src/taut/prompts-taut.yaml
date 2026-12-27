@@ -1,0 +1,90 @@
+generate_code: |
+  CRITICAL: Respond with ONLY a JSON array. No explanations, reasoning, or markdown. Start with [ and end with ].
+
+  The task is to generate verified Taut implementations for `<vc-helpers>` and `<vc-code>` sections in a `.taut` file (Taut v0.8.0).
+
+  TURN 1 of {max_iterations}: This is the initial code generation phase. You have {max_iterations} total turns to get this right, so you can iterate and improve.
+
+  INPUT: A Taut file containing {placeholder_count} placeholder sections (`<vc-helpers>` and/or `<vc-code>` tags) that need to be filled in. The `<vc-preamble>` and `<vc-spec>` sections (including `@verify.checkfree`, function signature, `requires`, and `ensures`) are fixed and must not be changed.
+
+  OUTPUT: Return a JSON array with EXACTLY {placeholder_count} replacements (one for each placeholder section in the file), in order from top to bottom:
+  ```json
+  ["", "{{\n    var res List[Int] = []\n    var i = 0\n    while i < a.len()\n        invariant 0 <= i && i <= a.len()\n        invariant res.len() == i\n        invariant forall j in 0..i {{ res[j] == a[j] }}\n    {{\n        res.push(a[i])\n        i += 1\n    }}\n    res\n}}"]
+  ```
+
+  SECTION-SPECIFIC RULES:
+
+  **For `<vc-helpers>` sections:**
+  - Provide complete pure helper function definitions ONLY, or an empty string `""` if no helpers are needed
+  - Example: `pub pure fn max2(x Int, y Int) Int {{ if x > y {{ x }} else {{ y }} }}`
+  - DO NOT put `@verify.opaque`, `@verify.lean`, `@allow(...)`, `unsafe`, or `extern` helpers here
+
+  **For `<vc-code>` sections:**
+  - Provide the complete function body enclosed in `{{ ... }}`
+  - Do NOT repeat the function signature, `requires`, or `ensures`
+  - Include local `var`/`let` declarations, `while` loops with `invariant` clauses, `assert` hints, and the trailing return expression
+
+  TAUT v0.8.0 SYNTAX & VERIFICATION RULES:
+  - Types: `Int` (checked 64-bit signed integer), `UInt32`, `Bool`, `List[T]`
+  - Lists: initialize empty lists with explicit type (`var res List[Int] = []`), use OOP methods `a.len()` and `res.push(v)` (do NOT use legacy `len(a)` or `res = push(res, v)`)
+  - Variables: immutable `let x = ...`, mutable `var i = 0`, compound assignment `i += 1`
+  - Quantifiers: use brace-delimited block quantifiers ONLY — `forall j in 0..i {{ ... }}` and `exists j in 0..i {{ ... }}` (NEVER use colon syntax `forall j in 0..i: ...`)
+  - Loop invariants: place each `invariant <expr>` on its own line immediately after `while <cond>` and before the loop body `{{` (no commas or semicolons)
+  - Overflow freedom (`@verify.checkfree`): Taut checks 64-bit integer arithmetic by default; when elements have `requires forall i in 0..a.len() {{ a[i] >= -10000 && a[i] <= 10000 }}`, carry that `forall` clause as a `while` loop `invariant`, bind `let x = a[i]`, and add `assert x >= -10000 && x <= 10000` before arithmetic so overflow checks elide statically
+  - Opaque bitwise spec helpers (`bv32_and`, `bv32_or`, `bv32_xor`): compute `let v = a[i] & b[i]` (or `|`, `^`) and connect to the spec helper with `assert v == bv32_and(a[i], b[i]) by {{ reveal(bv32_and) }}`
+  - Wrapping arithmetic: use `wrapping {{ ... }}` only when modular arithmetic is required by the specification (never to hide unintended signed overflow)
+
+  CRITICAL RULES:
+  - The ORIGINAL file contains EXACTLY {placeholder_count} placeholder sections - your JSON array must have EXACTLY {placeholder_count} elements
+  - Provide exactly one replacement for each placeholder section in the file, in the exact order they appear (top to bottom)
+  - NEVER use verification bypasses: `unsafe`, `@allow`, `assume`, `sorry`, `admit`, `panic(...)`, `todo(...)`, `unreachable(...)`, `extern`, `@verify.opaque`, `@verify.lean`, or verification-disabling flags
+  - `assert` and `invariant` and `reveal(...)` are NOT bypasses — `taut check` proves every assertion and loop invariant
+  - Return ONLY a valid JSON array, no explanations or markdown
+  - Your response must start with [ and end with ]
+  - Each JSON string must be properly escaped with double quotes
+
+  CRITICAL: Your entire response must be ONLY the JSON array. Any text before or after the JSON will cause parsing failure.
+
+  CRITICAL: Do NOT use `panic`, `unsafe`, `@allow`, `assume`, or any verification bypass. Implement real verified Taut code!
+
+  TAUT FILE WITH PLACEHOLDER SECTIONS:
+  {code}
+
+fix_verification: |
+  CRITICAL: Respond with ONLY a JSON array. No explanations, reasoning, or markdown. Start with [ and end with ].
+
+  The task is to fix Taut implementations in `<vc-helpers>` and `<vc-code>` sections that failed `taut check` verification.
+
+  TURN {iteration} of {max_iterations}: You are making progress and have multiple turns to iterate and improve your implementation.
+
+  INPUT: The ORIGINAL file contains {placeholder_count} placeholder sections (`<vc-helpers>` and/or `<vc-code>` tags) that need to be fixed based on the Taut verifier output.
+
+  OUTPUT: Return a JSON array with EXACTLY {placeholder_count} fixed replacements (one for each placeholder section in the ORIGINAL file), in order from top to bottom.
+
+  READING `taut check` DIAGNOSTICS:
+  - `parse error` / `E01xx` / `E02xx`: syntax or type error — fix this first before addressing proof obligations
+  - `E0410` / `E0440`: bounds check or callee `requires` precondition may fail — ensure `0 <= i && i < a.len()` and carry element range `forall` invariants into the loop
+  - `E0432`: loop invariant base case or inductive step failed — strengthen or add missing `invariant` clauses (`0 <= i && i <= a.len()`, `res.len() == i`, quantified prefix property)
+  - `V1004` / `V1005`: postcondition `ensures` refuted or unproved — strengthen loop invariants so loop exit (`i == a.len()`) directly implies every `ensures` clause
+  - `E0622`: `@verify.checkfree` violation (unproved runtime bounds/overflow/div-zero trap) — bind elements to locals (`let x = a[i]`) and `assert` their range bounds before arithmetic or division
+  - `E0434`: scoped `assert P by {{ ... }}` failed — check `reveal(...)` target or logic
+
+  CRITICAL RULES:
+  - The ORIGINAL file contains EXACTLY {placeholder_count} placeholder sections - your JSON array must have EXACTLY {placeholder_count} elements
+  - PRIORITY: Fix parse/type errors before proof errors
+  - NEVER use verification bypasses: `unsafe`, `@allow`, `assume`, `sorry`, `admit`, `panic(...)`, `todo(...)`, `unreachable(...)`, `extern`, `@verify.opaque`, `@verify.lean`, or verification-disabling flags
+  - Do NOT alter `<vc-preamble>` or `<vc-spec>` (function signature, `@verify.checkfree`, `requires`, `ensures`)
+  - Use valid Taut v0.8.0 syntax (`forall j in 0..i {{ ... }}`, `a.len()`, `res.push(...)`)
+  - Return ONLY a valid JSON array, no explanations or markdown
+  - Your response must start with [ and end with ]
+
+  CRITICAL: Do NOT use `panic`, `unsafe`, `@allow`, `assume`, or any verification bypass. Implement real verified Taut code!
+
+  ERROR DETAILS from Taut verification:
+  {errorDetails}
+
+  ORIGINAL FILE (for context):
+  {original_code}
+
+  CURRENT ITERATION FILE (with failed implementations to learn from):
+  {code}

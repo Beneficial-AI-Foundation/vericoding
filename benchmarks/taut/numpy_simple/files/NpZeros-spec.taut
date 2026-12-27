@@ -1,0 +1,19 @@
+// <vc-preamble>
+import std.verify
+// </vc-preamble>
+
+// <vc-helpers>
+// </vc-helpers>
+
+// <vc-spec>
+@verify.checkfree
+pub pure fn zeros(n Int) List[Int]
+    requires 0 <= n && n <= 1000
+    ensures result.len() == n
+    ensures forall i in 0..n { result[i] == 0 }
+// </vc-spec>
+// <vc-code>
+{
+    panic("unimplemented")
+}
+// </vc-code>
