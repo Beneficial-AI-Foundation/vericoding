@@ -251,6 +251,7 @@ def verify(
             capture_output=True,
             text=True,
             timeout=timeout,
+            check=False,
         )
     except subprocess.TimeoutExpired:
         return Verdict(
@@ -299,18 +300,18 @@ def verify(
     unsat_pre = int(audit_summary.get("unsat_preconditions", 0))
     unrealizable_post = int(audit_summary.get("unrealizable_postconditions", 0))
 
-    common_metrics = dict(
-        total_proofs=total_proofs,
-        l0_fast_proofs=l0_fast,
-        l1_smt_proofs=l1_smt,
-        contract_proofs=contract_proofs,
-        bounds_checks_elided=bounds_elided,
-        overflow_free_ops=overflow_free,
-        nonzero_divs_proved=nonzero_divs,
-        farkas_kernel_audited=farkas_audited,
-        unsat_preconditions=unsat_pre,
-        unrealizable_postconditions=unrealizable_post,
-    )
+    common_metrics = {
+        "total_proofs": total_proofs,
+        "l0_fast_proofs": l0_fast,
+        "l1_smt_proofs": l1_smt,
+        "contract_proofs": contract_proofs,
+        "bounds_checks_elided": bounds_elided,
+        "overflow_free_ops": overflow_free,
+        "nonzero_divs_proved": nonzero_divs,
+        "farkas_kernel_audited": farkas_audited,
+        "unsat_preconditions": unsat_pre,
+        "unrealizable_postconditions": unrealizable_post,
+    }
 
     if not report.get("ok", False) or proc.returncode != 0:
         if _is_compile_error(diagnostics):

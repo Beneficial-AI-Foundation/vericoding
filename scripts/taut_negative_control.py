@@ -36,7 +36,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from taut_verify import expand_targets, resolve_taut_bin, verify  # noqa: E402
+from taut_verify import expand_targets, resolve_taut_bin, verify
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SOLUTIONS_DIR = REPO_ROOT / "benchmarks/taut/numpy_simple/solutions"
